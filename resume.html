@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AiM Checks - AI Resume Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .template-preview {
+            transform: scale(0.3);
+            transform-origin: top left;
+            width: 333%;
+            height: 333%;
+            pointer-events: none;
+        }
+        .template-container {
+            width: 250px;
+            height: 350px;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">AC</span>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800">AiM Checks</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="darkModeToggle" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                        🌙
+                    </button>
+                    <button id="loginBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Welcome Section -->
+        <div id="welcomeSection" class="text-center mb-12">
+            <div class="gradient-bg text-white rounded-2xl p-12 mb-8">
+                <h2 class="text-4xl font-bold mb-4">Build Your Perfect Resume with AI</h2>
+                <p class="text-xl mb-8">Create professional resumes in minutes with our AI-powered builder</p>
+                <div class="flex justify-center space-x-4">
+                    <button id="startManualBtn" class="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        Manual Entry
+                    </button>
+                    <button id="startAiBtn" class="bg-blue-800 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-900 transition-colors">
+                        AI Chat Mode
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Modal -->
+        <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+            <div class="flex items-center justify-center min-h-screen p-4">
+                <div class="bg-white rounded-lg p-8 max-w-md w-full">
+                    <h3 class="text-2xl font-bold mb-6">Login to AiM Checks</h3>
+                    <form id="loginForm">
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                            <input type="email" id="loginEmail" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                            <input type="password" id="loginPassword" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                Login
+                            </button>
+                            <button type="button" id="closeLoginModal" class="text-gray-500 hover:text-gray-700">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                    <div class="mt-6 pt-6 border-t">
+                        <button id="googleLogin" class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                            Continue with Google
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Form Section -->
+        <div id="manualFormSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h3 class="text-2xl font-bold mb-6">Enter Your Details</h3>
+                <form id="resumeForm">
+                    <!-- Personal Information -->
+                    <div class="mb-8">
+                        <h4 class="text-lg font-semibold mb-4 text-blue-600">Personal Information</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="text" id="fullName" placeholder="Full Name" class="px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                            <input type="email" id="email" placeholder="Email" class="px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required>
+                            <input type="tel" id="phone" placeholder="Phone" class="px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                            <input type="text" id="location" placeholder="Location" class="px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                        <textarea id="summary" placeholder="Professional Summary" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500 mt-4" rows="3"></textarea>
+                    </div>
+
+                    <!-- Experience -->
+                    <div class="mb-8">
+                        <h4 class="text-lg font-semibold mb-4 text-blue-600">Work Experience</h4>
+                        <div id="experienceContainer">
+                            <div class="experience-item border rounded-lg p-4 mb-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <input type="text" placeholder="Job Title" class="job-title px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="Company" class="company px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="Start Date" class="start-date px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="End Date" class="end-date px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                </div>
+                                <textarea placeholder="Job Description" class="job-description w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <button type="button" id="addExperience" class="text-blue-600 hover:text-blue-800">+ Add Experience</button>
+                    </div>
+
+                    <!-- Education -->
+                    <div class="mb-8">
+                        <h4 class="text-lg font-semibold mb-4 text-blue-600">Education</h4>
+                        <div id="educationContainer">
+                            <div class="education-item border rounded-lg p-4 mb-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <input type="text" placeholder="Degree" class="degree px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="School" class="school px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="Year" class="year px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                    <input type="text" placeholder="GPA (Optional)" class="gpa px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" id="addEducation" class="text-blue-600 hover:text-blue-800">+ Add Education</button>
+                    </div>
+
+                    <!-- Skills -->
+                    <div class="mb-8">
+                        <h4 class="text-lg font-semibold mb-4 text-blue-600">Skills</h4>
+                        <textarea id="skills" placeholder="Enter skills separated by commas (e.g., JavaScript, Python, Project Management)" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        Generate Resume
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- AI Chat Section -->
+        <div id="aiChatSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h3 class="text-2xl font-bold mb-6">Chat with AI Assistant</h3>
+                <div id="chatContainer" class="border rounded-lg p-4 h-96 overflow-y-auto mb-4 bg-gray-50">
+                    <div class="ai-message mb-4">
+                        <div class="bg-blue-100 rounded-lg p-3 inline-block">
+                            <p class="text-sm">Hi! I'm your AI resume assistant. Let's build your resume together. What's your full name?</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex space-x-2">
+                    <input type="text" id="chatInput" placeholder="Type your answer..." class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <button id="sendChat" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Template Selection -->
+        <div id="templateSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+                <h3 class="text-2xl font-bold mb-6">Choose Your Template Theme</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Modern Blue -->
+                    <div class="template-option cursor-pointer" data-template="modern-blue">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-blue-600 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-blue-200">Software Developer</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-gray-800 mb-2">EXPERIENCE</h4>
+                                        <div class="border-l-2 border-blue-600 pl-4">
+                                            <p class="font-semibold">Senior Developer</p>
+                                            <p class="text-gray-600">Tech Corp • 2020-2023</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Modern Blue</p>
+                    </div>
+
+                    <!-- Modern Green -->
+                    <div class="template-option cursor-pointer" data-template="modern-green">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-green-500 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-green-600 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-green-200">Marketing Manager</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-gray-800 mb-2">EXPERIENCE</h4>
+                                        <div class="border-l-2 border-green-600 pl-4">
+                                            <p class="font-semibold">Marketing Lead</p>
+                                            <p class="text-gray-600">Creative Co • 2021-2024</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Modern Green</p>
+                    </div>
+
+                    <!-- Modern Purple -->
+                    <div class="template-option cursor-pointer" data-template="modern-purple">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-purple-500 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-purple-600 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-purple-200">UX Designer</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-gray-800 mb-2">EXPERIENCE</h4>
+                                        <div class="border-l-2 border-purple-600 pl-4">
+                                            <p class="font-semibold">Senior Designer</p>
+                                            <p class="text-gray-600">Design Studio • 2019-2024</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Modern Purple</p>
+                    </div>
+
+                    <!-- Corporate Classic -->
+                    <div class="template-option cursor-pointer" data-template="corporate">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-gray-600 transition-colors">
+                            <div class="template-preview">
+                                <div class="p-8 border-b-2 border-gray-800">
+                                    <h3 class="text-2xl font-bold text-gray-800">John Doe</h3>
+                                    <p class="text-gray-600">Business Analyst</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-gray-800 mb-2 border-b pb-1">EXPERIENCE</h4>
+                                        <p class="font-semibold">Senior Analyst</p>
+                                        <p class="text-gray-600">Corp Inc • 2020-2024</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Corporate</p>
+                    </div>
+
+                    <!-- Minimal Clean -->
+                    <div class="template-option cursor-pointer" data-template="minimal">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-gray-400 transition-colors">
+                            <div class="template-preview">
+                                <div class="p-8">
+                                    <h3 class="text-3xl font-light text-gray-800 mb-2">John Doe</h3>
+                                    <p class="text-gray-500 mb-8">Product Manager</p>
+                                    <div class="mb-6">
+                                        <h4 class="font-light text-gray-800 mb-2">Experience</h4>
+                                        <p class="font-medium">Product Lead</p>
+                                        <p class="text-gray-500 text-sm">Tech Startup • 2022-2024</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Minimal</p>
+                    </div>
+
+                    <!-- Creative Orange -->
+                    <div class="template-option cursor-pointer" data-template="creative-orange">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-orange-500 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-gradient-to-r from-orange-500 to-red-500 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-orange-100">Creative Director</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-orange-600 mb-2">EXPERIENCE</h4>
+                                        <div class="bg-orange-50 p-3 rounded">
+                                            <p class="font-semibold">Art Director</p>
+                                            <p class="text-gray-600">Agency • 2020-2024</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Creative Orange</p>
+                    </div>
+
+                    <!-- Professional Navy -->
+                    <div class="template-option cursor-pointer" data-template="professional-navy">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-blue-800 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-blue-900 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-blue-300">Financial Advisor</p>
+                                    <div class="mt-4 text-sm text-blue-200">
+                                        <p>📧 john@email.com</p>
+                                        <p>📱 (555) 123-4567</p>
+                                    </div>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold text-blue-900 mb-2">EXPERIENCE</h4>
+                                        <p class="font-semibold">Senior Advisor</p>
+                                        <p class="text-gray-600">Finance Corp • 2019-2024</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Professional Navy</p>
+                    </div>
+
+                    <!-- Tech Gradient -->
+                    <div class="template-option cursor-pointer" data-template="tech-gradient">
+                        <div class="template-container bg-white border-2 border-gray-200 hover:border-indigo-500 transition-colors">
+                            <div class="template-preview">
+                                <div class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white p-8">
+                                    <h3 class="text-2xl font-bold">John Doe</h3>
+                                    <p class="text-indigo-200">Full Stack Developer</p>
+                                </div>
+                                <div class="p-8">
+                                    <div class="mb-6">
+                                        <h4 class="font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">EXPERIENCE</h4>
+                                        <div class="border-l-4 border-gradient-to-b from-indigo-500 to-purple-500 pl-4">
+                                            <p class="font-semibold">Lead Developer</p>
+                                            <p class="text-gray-600">Tech Startup • 2021-2024</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center mt-2 font-semibold">Tech Gradient</p>
+                    </div>
+                </div>
+                
+                <div class="mt-8 text-center">
+                    <button id="proceedWithTemplate" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Create Resume with Selected Template
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resume Preview -->
+        <div id="resumePreview" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Resume Preview</h3>
+                    <div class="flex space-x-2">
+                        <button id="improveBtn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            AI Improve
+                        </button>
+                        <button id="scoreBtn" class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition-colors">
+                            Check Score
+                        </button>
+                        <button id="downloadPdf" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                            Download PDF
+                        </button>
+                        <button id="editBtn" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                            Edit
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Resume Score Display -->
+                <div id="scoreDisplay" class="hidden mb-6 p-4 bg-blue-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-lg">Resume Score</h4>
+                            <p id="scoreText" class="text-2xl font-bold text-blue-600">85/100</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-600">ATS Friendly: <span id="atsScore" class="font-semibold">Good</span></p>
+                            <p class="text-sm text-gray-600">Keywords: <span id="keywordScore" class="font-semibold">8/10</span></p>
+                        </div>
+                    </div>
+                    <div id="scoreFeedback" class="mt-4 text-sm text-gray-700">
+                        <p><strong>Suggestions:</strong></p>
+                        <ul class="list-disc list-inside mt-2">
+                            <li>Add more industry-specific keywords</li>
+                            <li>Include quantifiable achievements</li>
+                            <li>Expand your skills section</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="resumeContent" class="border rounded-lg p-8 bg-white" style="min-height: 800px;">
+                    <!-- Resume content will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboardSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h3 class="text-2xl font-bold mb-6">My Resumes</h3>
+                <div id="resumeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Resume cards will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentResumeData = {};
+        let selectedTemplate = 'modern-blue';
+        let chatStep = 0;
+        let isDarkMode = false;
+        let currentUser = null;
+
+        // Chat flow questions
+        const chatQuestions = [
+            "What's your full name?",
+            "What's your email address?",
+            "What's your phone number?",
+            "Where are you located?",
+            "Tell me about your professional background in a few sentences.",
+            "What's your most recent job title?",
+            "Which company did you work for?",
+            "When did you start and end this position? (e.g., Jan 2020 - Present)",
+            "Describe your key responsibilities and achievements in this role.",
+            "Do you have any other work experience? (Type 'no' if this is your only job, or describe your previous role)",
+            "What's your highest level of education?",
+            "Which school or university did you attend?",
+            "What year did you graduate?",
+            "List your key skills separated by commas (e.g., JavaScript, Project Management, Communication)"
+        ];
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            loadSavedResumes();
+        });
+
+        function initializeEventListeners() {
+            // Navigation buttons
+            document.getElementById('startManualBtn').addEventListener('click', () => showSection('manualFormSection'));
+            document.getElementById('startAiBtn').addEventListener('click', () => showSection('aiChatSection'));
+            document.getElementById('loginBtn').addEventListener('click', () => document.getElementById('loginModal').classList.remove('hidden'));
+            document.getElementById('closeLoginModal').addEventListener('click', () => document.getElementById('loginModal').classList.add('hidden'));
+
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+
+            // Form submissions
+            document.getElementById('resumeForm').addEventListener('submit', handleManualFormSubmit);
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+
+            // Chat functionality
+            document.getElementById('sendChat').addEventListener('click', handleChatMessage);
+            document.getElementById('chatInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleChatMessage();
+            });
+
+            // Dynamic form elements
+            document.getElementById('addExperience').addEventListener('click', addExperienceField);
+            document.getElementById('addEducation').addEventListener('click', addEducationField);
+
+            // Template selection
+            document.querySelectorAll('.template-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    selectedTemplate = e.currentTarget.dataset.template;
+                    document.querySelectorAll('.template-option .template-container').forEach(container => {
+                        container.classList.remove('border-blue-500', 'border-green-500', 'border-purple-500', 'border-orange-500', 'border-gray-600', 'border-indigo-500');
+                        container.classList.add('border-gray-200');
+                    });
+                    
+                    const selectedContainer = e.currentTarget.querySelector('.template-container');
+                    selectedContainer.classList.remove('border-gray-200');
+                    
+                    // Add appropriate border color based on template
+                    switch(selectedTemplate) {
+                        case 'modern-blue':
+                            selectedContainer.classList.add('border-blue-500');
+                            break;
+                        case 'modern-green':
+                            selectedContainer.classList.add('border-green-500');
+                            break;
+                        case 'modern-purple':
+                            selectedContainer.classList.add('border-purple-500');
+                            break;
+                        case 'creative-orange':
+                            selectedContainer.classList.add('border-orange-500');
+                            break;
+                        case 'corporate':
+                            selectedContainer.classList.add('border-gray-600');
+                            break;
+                        case 'professional-navy':
+                            selectedContainer.classList.add('border-blue-800');
+                            break;
+                        case 'tech-gradient':
+                            selectedContainer.classList.add('border-indigo-500');
+                            break;
+                        default:
+                            selectedContainer.classList.add('border-blue-500');
+                    }
+                    
+                    // Enable the proceed button
+                    document.getElementById('proceedWithTemplate').disabled = false;
+                });
+            });
+
+            // Proceed with template button
+            document.getElementById('proceedWithTemplate').addEventListener('click', () => {
+                generateResume();
+                showSection('resumePreview');
+            });
+
+            // Resume actions
+            document.getElementById('downloadPdf').addEventListener('click', downloadPDF);
+            document.getElementById('improveBtn').addEventListener('click', improveResume);
+            document.getElementById('scoreBtn').addEventListener('click', checkResumeScore);
+            document.getElementById('editBtn').addEventListener('click', editResume);
+        }
+
+        function showSection(sectionId) {
+            // Hide all sections
+            const sections = ['welcomeSection', 'manualFormSection', 'aiChatSection', 'templateSection', 'resumePreview', 'dashboardSection'];
+            sections.forEach(section => {
+                document.getElementById(section).classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Simulate login (in real app, this would call your backend)
+            currentUser = { email, name: email.split('@')[0] };
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('loginBtn').textContent = `Welcome, ${currentUser.name}`;
+            
+            // Show dashboard
+            showSection('dashboardSection');
+            loadSavedResumes();
+        }
+
+        function handleManualFormSubmit(e) {
+            e.preventDefault();
+            
+            // Collect form data
+            currentResumeData = {
+                personalInfo: {
+                    fullName: document.getElementById('fullName').value,
+                    email: document.getElementById('email').value,
+                    phone: document.getElementById('phone').value,
+                    location: document.getElementById('location').value,
+                    summary: document.getElementById('summary').value
+                },
+                experience: [],
+                education: [],
+                skills: document.getElementById('skills').value.split(',').map(skill => skill.trim())
+            };
+
+            // Collect experience data
+            document.querySelectorAll('.experience-item').forEach(item => {
+                const jobTitle = item.querySelector('.job-title').value;
+                const company = item.querySelector('.company').value;
+                const startDate = item.querySelector('.start-date').value;
+                const endDate = item.querySelector('.end-date').value;
+                const description = item.querySelector('.job-description').value;
+                
+                if (jobTitle || company) {
+                    currentResumeData.experience.push({
+                        jobTitle, company, startDate, endDate, description
+                    });
+                }
+            });
+
+            // Collect education data
+            document.querySelectorAll('.education-item').forEach(item => {
+                const degree = item.querySelector('.degree').value;
+                const school = item.querySelector('.school').value;
+                const year = item.querySelector('.year').value;
+                const gpa = item.querySelector('.gpa').value;
+                
+                if (degree || school) {
+                    currentResumeData.education.push({
+                        degree, school, year, gpa
+                    });
+                }
+            });
+
+            showSection('templateSection');
+            setTimeout(() => {
+                generateResume();
+                showSection('resumePreview');
+            }, 1000);
+        }
+
+        function handleChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Add user message to chat
+            addChatMessage(message, 'user');
+            input.value = '';
+
+            // Process the message based on current step
+            processChatStep(message);
+        }
+
+        function addChatMessage(message, sender) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `${sender}-message mb-4`;
+            
+            if (sender === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="bg-blue-600 text-white rounded-lg p-3 inline-block ml-auto">
+                        <p class="text-sm">${message}</p>
+                    </div>
+                `;
+                messageDiv.style.textAlign = 'right';
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="bg-gray-200 rounded-lg p-3 inline-block">
+                        <p class="text-sm">${message}</p>
+                    </div>
+                `;
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function processChatStep(message) {
+            // Initialize resume data if not exists
+            if (!currentResumeData.personalInfo) {
+                currentResumeData = {
+                    personalInfo: {},
+                    experience: [],
+                    education: [],
+                    skills: []
+                };
+            }
+
+            // Process based on current step
+            switch(chatStep) {
+                case 0: // Full name
+                    currentResumeData.personalInfo.fullName = message;
+                    break;
+                case 1: // Email
+                    currentResumeData.personalInfo.email = message;
+                    break;
+                case 2: // Phone
+                    currentResumeData.personalInfo.phone = message;
+                    break;
+                case 3: // Location
+                    currentResumeData.personalInfo.location = message;
+                    break;
+                case 4: // Summary
+                    currentResumeData.personalInfo.summary = message;
+                    break;
+                case 5: // Job title
+                    if (!currentResumeData.experience[0]) currentResumeData.experience[0] = {};
+                    currentResumeData.experience[0].jobTitle = message;
+                    break;
+                case 6: // Company
+                    currentResumeData.experience[0].company = message;
+                    break;
+                case 7: // Dates
+                    const dates = message.split('-');
+                    currentResumeData.experience[0].startDate = dates[0]?.trim() || '';
+                    currentResumeData.experience[0].endDate = dates[1]?.trim() || 'Present';
+                    break;
+                case 8: // Job description
+                    currentResumeData.experience[0].description = message;
+                    break;
+                case 9: // Additional experience
+                    if (message.toLowerCase() !== 'no') {
+                        if (!currentResumeData.experience[1]) currentResumeData.experience[1] = {};
+                        currentResumeData.experience[1].jobTitle = message;
+                    }
+                    break;
+                case 10: // Education degree
+                    if (!currentResumeData.education[0]) currentResumeData.education[0] = {};
+                    currentResumeData.education[0].degree = message;
+                    break;
+                case 11: // School
+                    currentResumeData.education[0].school = message;
+                    break;
+                case 12: // Year
+                    currentResumeData.education[0].year = message;
+                    break;
+                case 13: // Skills
+                    currentResumeData.skills = message.split(',').map(skill => skill.trim());
+                    // Chat complete, show template selection
+                    setTimeout(() => {
+                        addChatMessage("Perfect! I have all the information I need. Let me show you some template options.", 'ai');
+                        setTimeout(() => {
+                            showSection('templateSection');
+                        }, 1500);
+                    }, 1000);
+                    return;
+            }
+
+            chatStep++;
+            
+            // Send next question
+            if (chatStep < chatQuestions.length) {
+                setTimeout(() => {
+                    addChatMessage(chatQuestions[chatStep], 'ai');
+                }, 1000);
+            }
+        }
+
+        function addExperienceField() {
+            const container = document.getElementById('experienceContainer');
+            const newItem = document.createElement('div');
+            newItem.className = 'experience-item border rounded-lg p-4 mb-4';
+            newItem.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <input type="text" placeholder="Job Title" class="job-title px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="Company" class="company px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="Start Date" class="start-date px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="End Date" class="end-date px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+                <textarea placeholder="Job Description" class="job-description w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" rows="3"></textarea>
+                <button type="button" class="remove-item text-red-600 hover:text-red-800 mt-2">Remove</button>
+            `;
+            container.appendChild(newItem);
+            
+            newItem.querySelector('.remove-item').addEventListener('click', () => {
+                newItem.remove();
+            });
+        }
+
+        function addEducationField() {
+            const container = document.getElementById('educationContainer');
+            const newItem = document.createElement('div');
+            newItem.className = 'education-item border rounded-lg p-4 mb-4';
+            newItem.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="text" placeholder="Degree" class="degree px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="School" class="school px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="Year" class="year px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                    <input type="text" placeholder="GPA (Optional)" class="gpa px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+                <button type="button" class="remove-item text-red-600 hover:text-red-800 mt-2">Remove</button>
+            `;
+            container.appendChild(newItem);
+            
+            newItem.querySelector('.remove-item').addEventListener('click', () => {
+                newItem.remove();
+            });
+        }
+
+        function generateResume() {
+            const resumeContent = document.getElementById('resumeContent');
+            const data = currentResumeData;
+            
+            let html = '';
+            
+            switch(selectedTemplate) {
+                case 'modern-blue':
+                    html = generateModernBlueTemplate(data);
+                    break;
+                case 'modern-green':
+                    html = generateModernGreenTemplate(data);
+                    break;
+                case 'modern-purple':
+                    html = generateModernPurpleTemplate(data);
+                    break;
+                case 'corporate':
+                    html = generateCorporateTemplate(data);
+                    break;
+                case 'minimal':
+                    html = generateMinimalTemplate(data);
+                    break;
+                case 'creative-orange':
+                    html = generateCreativeOrangeTemplate(data);
+                    break;
+                case 'professional-navy':
+                    html = generateProfessionalNavyTemplate(data);
+                    break;
+                case 'tech-gradient':
+                    html = generateTechGradientTemplate(data);
+                    break;
+                default:
+                    html = generateModernBlueTemplate(data);
+            }
+            
+            resumeContent.innerHTML = html;
+        }
+
+        function generateModernBlueTemplate(data) {
+            return `
+                <div class="bg-blue-600 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-blue-200">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-4 text-blue-100">
+                        <p>${data.personalInfo.email || 'email@example.com'} • ${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">PROFESSIONAL SUMMARY</h2>
+                    <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 border-l-4 border-blue-600 pl-6">
+                            <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                            <p class="text-blue-600 font-medium">${exp.company || 'Company'} • ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            <p class="text-gray-700 mt-2 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.education.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">EDUCATION</h2>
+                    ${data.education.map(edu => `
+                        <div class="mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                            <p class="text-blue-600 font-medium">${edu.school || 'School'} • ${edu.year || 'Year'}</p>
+                            ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.skills.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">SKILLS</h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${data.skills.map(skill => `
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">${skill}</span>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+        }
+
+        function generateModernGreenTemplate(data) {
+            return `
+                <div class="bg-green-600 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-green-200">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-4 text-green-100">
+                        <p>${data.personalInfo.email || 'email@example.com'} • ${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-green-600 pb-2">PROFESSIONAL SUMMARY</h2>
+                    <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-green-600 pb-2">EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 border-l-4 border-green-600 pl-6">
+                            <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                            <p class="text-green-600 font-medium">${exp.company || 'Company'} • ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            <p class="text-gray-700 mt-2 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.education.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-green-600 pb-2">EDUCATION</h2>
+                    ${data.education.map(edu => `
+                        <div class="mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                            <p class="text-green-600 font-medium">${edu.school || 'School'} • ${edu.year || 'Year'}</p>
+                            ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.skills.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-green-600 pb-2">SKILLS</h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${data.skills.map(skill => `
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">${skill}</span>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+        }
+
+        function generateModernPurpleTemplate(data) {
+            return `
+                <div class="bg-purple-600 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-purple-200">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-4 text-purple-100">
+                        <p>${data.personalInfo.email || 'email@example.com'} • ${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-purple-600 pb-2">PROFESSIONAL SUMMARY</h2>
+                    <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-purple-600 pb-2">EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 border-l-4 border-purple-600 pl-6">
+                            <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                            <p class="text-purple-600 font-medium">${exp.company || 'Company'} • ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            <p class="text-gray-700 mt-2 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.education.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-purple-600 pb-2">EDUCATION</h2>
+                    ${data.education.map(edu => `
+                        <div class="mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                            <p class="text-purple-600 font-medium">${edu.school || 'School'} • ${edu.year || 'Year'}</p>
+                            ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                ${data.skills.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b-2 border-purple-600 pb-2">SKILLS</h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${data.skills.map(skill => `
+                            <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">${skill}</span>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+        }
+
+        function generateCreativeOrangeTemplate(data) {
+            return `
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-orange-100">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-4 text-orange-100">
+                        <p>📧 ${data.personalInfo.email || 'email@example.com'} • 📱 ${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>📍 ${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-orange-600 mb-4 border-b-2 border-orange-500 pb-2">CREATIVE PROFILE</h2>
+                    <div class="bg-orange-50 p-4 rounded-lg border-l-4 border-orange-500">
+                        <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-orange-600 mb-4 border-b-2 border-orange-500 pb-2">EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 bg-orange-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                            <p class="text-orange-600 font-medium">${exp.company || 'Company'} • ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            <p class="text-gray-700 mt-2 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    ${data.education.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold text-orange-600 mb-4 border-b-2 border-orange-500 pb-2">EDUCATION</h2>
+                        ${data.education.map(edu => `
+                            <div class="mb-4 bg-orange-50 p-3 rounded">
+                                <h3 class="text-lg font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                                <p class="text-orange-600 font-medium">${edu.school || 'School'}</p>
+                                <p class="text-gray-600">${edu.year || 'Year'}</p>
+                                ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${data.skills.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold text-orange-600 mb-4 border-b-2 border-orange-500 pb-2">SKILLS</h2>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.skills.map(skill => `
+                                <span class="bg-gradient-to-r from-orange-400 to-red-400 text-white px-3 py-1 rounded-full text-sm font-medium shadow-md">${skill}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateProfessionalNavyTemplate(data) {
+            return `
+                <div class="bg-blue-900 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-blue-300">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-blue-200">
+                        <div class="flex items-center">
+                            <span class="mr-2">📧</span>
+                            <span>${data.personalInfo.email || 'email@example.com'}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2">📱</span>
+                            <span>${data.personalInfo.phone || '(555) 123-4567'}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2">📍</span>
+                            <span>${data.personalInfo.location || 'City, State'}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-blue-900 mb-4 border-b-2 border-blue-900 pb-2">EXECUTIVE SUMMARY</h2>
+                    <p class="text-gray-700 leading-relaxed text-lg">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-blue-900 mb-4 border-b-2 border-blue-900 pb-2">PROFESSIONAL EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 bg-blue-50 p-6 rounded-lg border-l-4 border-blue-900">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-blue-900">${exp.jobTitle || 'Job Title'}</h3>
+                                    <p class="text-blue-700 font-medium">${exp.company || 'Company'}</p>
+                                </div>
+                                <span class="bg-blue-900 text-white px-3 py-1 rounded text-sm">${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</span>
+                            </div>
+                            <p class="text-gray-700 mt-3 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    ${data.education.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold text-blue-900 mb-4 border-b-2 border-blue-900 pb-2">EDUCATION</h2>
+                        ${data.education.map(edu => `
+                            <div class="mb-4 bg-blue-50 p-4 rounded">
+                                <h3 class="text-lg font-semibold text-blue-900">${edu.degree || 'Degree'}</h3>
+                                <p class="text-blue-700 font-medium">${edu.school || 'School'}</p>
+                                <p class="text-gray-600">${edu.year || 'Year'}</p>
+                                ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${data.skills.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold text-blue-900 mb-4 border-b-2 border-blue-900 pb-2">CORE COMPETENCIES</h2>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${data.skills.map(skill => `
+                                <div class="bg-blue-900 text-white px-4 py-2 rounded font-medium">${skill}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateTechGradientTemplate(data) {
+            return `
+                <div class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white p-8 -m-8 mb-8">
+                    <h1 class="text-4xl font-bold mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-indigo-200">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="mt-4 text-indigo-100 grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <p>💻 ${data.personalInfo.email || 'email@example.com'}</p>
+                        <p>📞 ${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>🌍 ${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-4 border-b-2 border-gradient-to-r from-indigo-500 to-purple-500 pb-2">TECH PROFILE</h2>
+                    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-6 rounded-lg border-l-4 border-indigo-500">
+                        <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-4 border-b-2 border-indigo-500 pb-2">EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6 bg-gradient-to-r from-indigo-50 to-purple-50 p-6 rounded-lg border-l-4 border-gradient-to-b from-indigo-500 to-purple-500">
+                            <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                            <p class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent font-medium">${exp.company || 'Company'} • ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            <p class="text-gray-700 mt-2 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    ${data.education.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-4 border-b-2 border-indigo-500 pb-2">EDUCATION</h2>
+                        ${data.education.map(edu => `
+                            <div class="mb-4 bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded">
+                                <h3 class="text-lg font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                                <p class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent font-medium">${edu.school || 'School'}</p>
+                                <p class="text-gray-600">${edu.year || 'Year'}</p>
+                                ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${data.skills.length > 0 ? `
+                    <div class="mb-8">
+                        <h2 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-4 border-b-2 border-indigo-500 pb-2">TECH STACK</h2>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.skills.map(skill => `
+                                <span class="bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-3 py-1 rounded-full text-sm font-medium shadow-lg">${skill}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateCorporateTemplate(data) {
+            return `
+                <div class="border-b-4 border-gray-800 pb-6 mb-8">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-gray-600 mb-4">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="text-gray-600">
+                        <p>${data.personalInfo.email || 'email@example.com'} • ${data.personalInfo.phone || '(555) 123-4567'} • ${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b border-gray-300 pb-2">PROFESSIONAL SUMMARY</h2>
+                    <p class="text-gray-700 leading-relaxed">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b border-gray-300 pb-2">PROFESSIONAL EXPERIENCE</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-6">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                                    <p class="text-gray-600 font-medium">${exp.company || 'Company'}</p>
+                                </div>
+                                <p class="text-gray-600">${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            </div>
+                            <p class="text-gray-700 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    ${data.education.length > 0 ? `
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b border-gray-300 pb-2">EDUCATION</h2>
+                        ${data.education.map(edu => `
+                            <div class="mb-4">
+                                <h3 class="font-semibold text-gray-800">${edu.degree || 'Degree'}</h3>
+                                <p class="text-gray-600">${edu.school || 'School'}</p>
+                                <p class="text-gray-600">${edu.year || 'Year'}</p>
+                                ${edu.gpa ? `<p class="text-gray-600">GPA: ${edu.gpa}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${data.skills.length > 0 ? `
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b border-gray-300 pb-2">CORE COMPETENCIES</h2>
+                        <ul class="list-disc list-inside text-gray-700 space-y-1">
+                            ${data.skills.map(skill => `<li>${skill}</li>`).join('')}
+                        </ul>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateMinimalTemplate(data) {
+            return `
+                <div class="mb-12">
+                    <h1 class="text-5xl font-light text-gray-800 mb-4">${data.personalInfo.fullName || 'Your Name'}</h1>
+                    <p class="text-xl text-gray-500 mb-6">${data.experience[0]?.jobTitle || 'Professional Title'}</p>
+                    <div class="text-gray-600 space-y-1">
+                        <p>${data.personalInfo.email || 'email@example.com'}</p>
+                        <p>${data.personalInfo.phone || '(555) 123-4567'}</p>
+                        <p>${data.personalInfo.location || 'City, State'}</p>
+                    </div>
+                </div>
+                
+                ${data.personalInfo.summary ? `
+                <div class="mb-12">
+                    <h2 class="text-2xl font-light text-gray-800 mb-6">About</h2>
+                    <p class="text-gray-700 leading-relaxed text-lg">${data.personalInfo.summary}</p>
+                </div>
+                ` : ''}
+                
+                ${data.experience.length > 0 ? `
+                <div class="mb-12">
+                    <h2 class="text-2xl font-light text-gray-800 mb-6">Experience</h2>
+                    ${data.experience.map(exp => `
+                        <div class="mb-8">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="text-xl font-medium text-gray-800">${exp.jobTitle || 'Job Title'}</h3>
+                                <p class="text-gray-500">${exp.startDate || 'Start'} - ${exp.endDate || 'End'}</p>
+                            </div>
+                            <p class="text-gray-600 mb-3">${exp.company || 'Company'}</p>
+                            <p class="text-gray-700 leading-relaxed">${exp.description || 'Job description goes here.'}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    ${data.education.length > 0 ? `
+                    <div>
+                        <h2 class="text-2xl font-light text-gray-800 mb-6">Education</h2>
+                        ${data.education.map(edu => `
+                            <div class="mb-6">
+                                <h3 class="text-lg font-medium text-gray-800">${edu.degree || 'Degree'}</h3>
+                                <p class="text-gray-600">${edu.school || 'School'}</p>
+                                <p class="text-gray-500">${edu.year || 'Year'}</p>
+                                ${edu.gpa ? `<p class="text-gray-500">GPA: ${edu.gpa}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${data.skills.length > 0 ? `
+                    <div>
+                        <h2 class="text-2xl font-light text-gray-800 mb-6">Skills</h2>
+                        <div class="space-y-2">
+                            ${data.skills.map(skill => `
+                                <p class="text-gray-700">${skill}</p>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const resumeContent = document.getElementById('resumeContent');
+            
+            // Create a new jsPDF instance
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            
+            // Use html2canvas to convert the resume to canvas
+            html2canvas(resumeContent, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 295; // A4 height in mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                pdf.save(`${currentResumeData.personalInfo.fullName || 'Resume'}_AiMChecks.pdf`);
+            });
+        }
+
+        function improveResume() {
+            // Simulate AI improvement
+            const improvements = [
+                "Added action verbs to job descriptions",
+                "Enhanced professional summary with keywords",
+                "Quantified achievements where possible",
+                "Improved formatting for ATS compatibility"
+            ];
+            
+            alert(`AI Improvements Applied:\n\n${improvements.join('\n')}\n\nYour resume has been enhanced!`);
+            
+            // In a real application, this would call an AI API to improve the content
+            generateResume(); // Regenerate with improvements
+        }
+
+        function checkResumeScore() {
+            // Simulate resume scoring
+            const score = Math.floor(Math.random() * 20) + 80; // Random score between 80-100
+            const atsScore = score > 90 ? 'Excellent' : score > 80 ? 'Good' : 'Fair';
+            const keywordScore = Math.floor(score / 10);
+            
+            document.getElementById('scoreText').textContent = `${score}/100`;
+            document.getElementById('atsScore').textContent = atsScore;
+            document.getElementById('keywordScore').textContent = `${keywordScore}/10`;
+            document.getElementById('scoreDisplay').classList.remove('hidden');
+            
+            // Generate feedback based on score
+            const feedback = [];
+            if (score < 90) feedback.push("Add more industry-specific keywords");
+            if (score < 85) feedback.push("Include quantifiable achievements");
+            if (score < 80) feedback.push("Expand your skills section");
+            
+            const feedbackList = document.querySelector('#scoreFeedback ul');
+            feedbackList.innerHTML = feedback.map(item => `<li>${item}</li>`).join('');
+        }
+
+        function editResume() {
+            // Go back to the form with current data pre-filled
+            showSection('manualFormSection');
+            
+            // Pre-fill the form with current data
+            const data = currentResumeData;
+            if (data.personalInfo) {
+                document.getElementById('fullName').value = data.personalInfo.fullName || '';
+                document.getElementById('email').value = data.personalInfo.email || '';
+                document.getElementById('phone').value = data.personalInfo.phone || '';
+                document.getElementById('location').value = data.personalInfo.location || '';
+                document.getElementById('summary').value = data.personalInfo.summary || '';
+            }
+            
+            if (data.skills) {
+                document.getElementById('skills').value = data.skills.join(', ');
+            }
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            const body = document.body;
+            const toggle = document.getElementById('darkModeToggle');
+            
+            if (isDarkMode) {
+                body.classList.add('dark');
+                toggle.textContent = '☀️';
+            } else {
+                body.classList.remove('dark');
+                toggle.textContent = '🌙';
+            }
+        }
+
+        function loadSavedResumes() {
+            // Simulate loading saved resumes
+            const resumeList = document.getElementById('resumeList');
+            const savedResumes = [
+                { id: 1, name: 'Software Developer Resume', date: '2024-01-15', template: 'modern' },
+                { id: 2, name: 'Marketing Manager Resume', date: '2024-01-10', template: 'corporate' }
+            ];
+            
+            resumeList.innerHTML = savedResumes.map(resume => `
+                <div class="bg-white border rounded-lg p-6 hover:shadow-lg transition-shadow cursor-pointer">
+                    <h4 class="font-semibold text-lg mb-2">${resume.name}</h4>
+                    <p class="text-gray-600 text-sm mb-4">Created: ${resume.date}</p>
+                    <div class="flex space-x-2">
+                        <button class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">Edit</button>
+                        <button class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">Download</button>
+                        <button class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Simulate Google Login
+        document.getElementById('googleLogin').addEventListener('click', () => {
+            currentUser = { email: 'user@gmail.com', name: 'User' };
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('loginBtn').textContent = `Welcome, ${currentUser.name}`;
+            showSection('dashboardSection');
+            loadSavedResumes();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9863d35d76586e29',t:'MTc1OTA2ODY0MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
